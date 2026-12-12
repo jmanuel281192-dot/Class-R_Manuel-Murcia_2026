@@ -1,0 +1,45 @@
+---
+title: "Examen final"
+author: "José Manuel Murcia"
+date: "2026-12-15"
+output: html_document
+---
+
+<style>
+html, body {
+  background: #dff3ec !important;
+}
+
+body {
+  font-family: Arial, sans-serif;
+}
+
+.main-container {
+  background: #ffffff !important;
+  padding: 50px;
+  margin: 40px auto;
+  border-radius: 15px;
+  max-width: 900px;
+}
+
+h1, h2, h3 {
+  color: #246b5b;
+}
+</style>
+
+<center>
+<img src="Jmm.jpg" width="170" height="220"/>
+
+# Hola, soy Manuel Murcia
+
+### Estudiante de la UPR Mayagüez
+
+#### Maestría en Biología
+
+### Examen 1: MArtes 15 de diciembre de 2026, 3:00 pm, finalización: 
+
+</center>
+
+<p style="margin-top: 30px; margin-bottom: 20px;">
+Aquí se muestran mis ejercicios en el aprendizaje de R. <strong>Examen1:</strong>
+</p>

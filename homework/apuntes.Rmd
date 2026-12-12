@@ -1,0 +1,371 @@
+---
+title: "Apuntes"
+author: "José Manuel Murcia"
+date: "2026-12-12"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+---
+title: "Apuntes y Guía Práctica de Análisis Estadístico en R"
+author: "José Manuel Murcia Ramírez"
+date: "`r format(Sys.Date(), '%d de %B de %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+---
+
+# Instrucciones generales de uso en RStudio
+
+Este documento reúne los códigos y guías de interpretación para los análisis estadísticos vistos en clase.
+
+- **Cómo completar los campos:** Dentro de cada bloque gris (`{r}`), reemplaza las palabras en **MAYÚSCULAS** (por ejemplo: `ARCHIVO_FISH.xlsx`, `DATOS`, `VARIABLE_NUM`, `GRUPO`, `FACTOR_A`, `VAR_X`, `VAR_Y`) por los nombres exactos de tu archivo y de las columnas de tu base de datos.
+- **Cómo ejecutar el código:** Selecciona las líneas que deseas correr y presiona **`Ctrl + Enter`** (en Windows) o **`Cmd + Enter`** (en Mac), o haz clic en el botón verde **Run Current Chunk** en la esquina superior derecha del bloque.
+- **Por qué los bloques tienen `eval = FALSE`:** Para que puedas presionar **Knit** ahora mismo y generar tu HTML de apuntes sin que R marque error por los nombres en mayúsculas. Cuando vayas a analizar tus datos reales en un ejercicio, borra `, eval = FALSE` del encabezado de ese bloque para que R ejecute el código y muestre los resultados.
+
+---
+
+# Módulo 8: Estadística Descriptiva (*Fish data*)
+
+**¿Qué hace este módulo?** Permite resumir una variable numérica mediante medidas de tendencia central (media y mediana) y dispersión (desviación estándar, rango intercuartílico, mínimo y máximo), tanto de forma general como separada por grupos categóricos, además de visualizar su distribución con un histograma y un diagrama de caja (*boxplot*).
+
+```{r mod8-descriptiva, eval = FALSE}
+# 1. Cargar paquetes necesarios
+library(readxl)
+library(dplyr)
+
+# 2. Importar datos:
+# Reemplaza "ARCHIVO_FISH.xlsx" por el nombre exacto de tu archivo Excel.
+# Si el dataset ya está cargado en tu Environment de RStudio, borra esta línea y usa su nombre directo.
+datos_fish <- read_excel("ARCHIVO_FISH.xlsx")
+
+# 3. Inspeccionar la estructura y los nombres exactos de las columnas
+str(datos_fish)
+names(datos_fish)
+
+# 4. Estadísticos descriptivos generales:
+# Reemplaza VARIABLE_NUM por el nombre exacto de tu columna numérica (ej. Length, Weight)
+mean(datos_fish$VARIABLE_NUM, na.rm = TRUE)    # Promedio aritmético
+sd(datos_fish$VARIABLE_NUM, na.rm = TRUE)      # Desviación estándar
+median(datos_fish$VARIABLE_NUM, na.rm = TRUE)  # Mediana (percentil 50)
+IQR(datos_fish$VARIABLE_NUM, na.rm = TRUE)     # Rango intercuartílico (Q3 - Q1)
+summary(datos_fish$VARIABLE_NUM)               # Mínimo, Q1, Mediana, Media, Q3 y Máximo
+
+# 5. Estadísticos descriptivos agrupados por categoría:
+# Reemplaza GRUPO por tu columna categórica (ej. Species, Site) y VARIABLE_NUM por tu columna numérica
+resumen_fish <- datos_fish %>%
+  group_by(GRUPO) %>%
+  summarise(
+    n = n(),
+    media = mean(VARIABLE_NUM, na.rm = TRUE),
+    sd = sd(VARIABLE_NUM, na.rm = TRUE),
+    mediana = median(VARIABLE_NUM, na.rm = TRUE),
+    iqr = IQR(VARIABLE_NUM, na.rm = TRUE),
+    min = min(VARIABLE_NUM, na.rm = TRUE),
+    max = max(VARIABLE_NUM, na.rm = TRUE)
+  )
+resumen_fish
+
+# 6. Gráficos exploratorios:
+# Reemplaza VARIABLE_NUM y GRUPO por los nombres de tus columnas
+hist(datos_fish$VARIABLE_NUM,
+     main = "Distribución de la variable",
+     xlab = "VARIABLE_NUM",
+     col = "lightblue")
+
+boxplot(VARIABLE_NUM ~ GRUPO,
+        data = datos_fish,
+        main = "Comparación por grupo",
+        xlab = "GRUPO",
+        ylab = "VARIABLE_NUM")
+```
+
+### Cómo analizar los resultados del Módulo 8
+
+- **Media vs. Mediana:** Compara el valor de `media` y `mediana`. Si son muy cercanos y el histograma tiene forma de campana simétrica, los datos son aproximadamente normales y debes reportar **Media ± Desviación Estándar (`sd`)**. Si los valores son muy distintos y el histograma está sesgado hacia un lado, existen valores extremos y es mejor reportar **Mediana y Rango Intercuartílico (`IQR`)**.
+- **Dispersión (`sd` e `IQR`):** Valores pequeños indican que los datos están muy concentrados cerca del centro; valores grandes indican alta variabilidad entre individuos.
+- **Boxplot:** La línea horizontal gruesa dentro de cada caja representa la **mediana**; la altura de la caja muestra el $50\,\%$ central de los datos (`IQR`); los puntos aislados fuera de los bigotes representan **valores atípicos (*outliers*)**.
+
+---
+
+# Módulo 9: Pruebas de Hipótesis, Probabilidad y Distribuciones
+
+**¿Qué hace este módulo?** Permite calcular probabilidades acumuladas y valores críticos bajo una distribución normal teórica, así como simular muestras aleatorias para comprender cómo se comportan los estadísticos y los valores *p* bajo una hipótesis nula.
+
+```{r mod9-probabilidad, eval = FALSE}
+# 1. Probabilidad acumulada P(X <= VALOR_X):
+# Reemplaza VALOR_X por el dato observado, MEDIA_MU por la media poblacional y DESV_SIGMA por la desviación estándar
+pnorm(q = VALOR_X, mean = MEDIA_MU, sd = DESV_SIGMA)
+
+# 2. Probabilidad de la cola superior P(X > VALOR_X) (útil para calcular valor p unilateral derecho):
+# Reemplaza VALOR_X, MEDIA_MU y DESV_SIGMA
+pnorm(q = VALOR_X, mean = MEDIA_MU, sd = DESV_SIGMA, lower.tail = FALSE)
+
+# 3. Valor crítico (cuantil) de la distribución normal:
+# Reemplaza PROBABILIDAD (ej. 0.975 para nivel de confianza 95% bilateral, o 0.95 para unilateral)
+qnorm(p = 0.975, mean = 0, sd = 1)
+
+# 4. Simulación reproducible de una muestra con distribución normal:
+# Puedes cambiar n (tamaño de muestra), mean (media) y sd (desviación estándar) según el ejercicio
+set.seed(123)
+muestra_sim <- rnorm(n = 50, mean = 10, sd = 2)
+mean(muestra_sim)
+sd(muestra_sim)
+
+# 5. Gráfico de la curva normal estándar N(0, 1)
+x_seq <- seq(-4, 4, length.out = 200)
+plot(x_seq, dnorm(x_seq), type = "l",
+     main = "Distribución Normal Estándar N(0,1)",
+     xlab = "Valores Z", ylab = "Densidad")
+```
+
+### Cómo analizar los resultados del Módulo 9
+
+- **`pnorm(..., lower.tail = FALSE)`:** Indica qué tan probable es obtener un valor igual o mayor que `VALOR_X` por puro azar. Si esa probabilidad es menor que el nivel de significancia ($\alpha = 0.05$), el resultado es estadísticamente poco probable bajo la hipótesis nula.
+- **`qnorm(0.975)`:** Devuelve $\approx 1.96$, que es el punto de corte crítico de $Z$ para un nivel de confianza del $95\,\%$ en una prueba de dos colas (si $\vert{}Z\vert{} > 1.96$, el resultado cae en la región de rechazo).
+
+---
+
+# Módulo 10: Estadística Inferencial y Prueba *Z* de una Muestra
+
+**¿Qué hace este módulo?** Evalúa si el promedio de una muestra difiere significativamente de un valor poblacional conocido o teórico ($\mu_0$) cuando se conoce la desviación estándar poblacional ($\sigma$), calculando el estadístico $Z$, el valor *p* y el intervalo de confianza del $95\,\%$.
+
+```{r mod10-ztest, eval = FALSE}
+# 1. Extraer vector numérico sin datos faltantes:
+# Reemplaza DATOS por el nombre de tu tabla y VARIABLE_NUM por la columna numérica
+x <- na.omit(DATOS$VARIABLE_NUM)
+
+# 2. Parámetros poblacionales del problema:
+# Reemplaza VALOR_H0 por la media de referencia (mu_0) y DESV_POBLACIONAL por sigma conocida
+mu_0 <- VALOR_H0
+sigma <- DESV_POBLACIONAL
+
+# 3. Cálculo del estadístico Z, valor p bilateral e intervalo de confianza del 95%
+n <- length(x)
+media_x <- mean(x)
+error_estandar <- sigma / sqrt(n)
+
+z_obs <- (media_x - mu_0) / error_estandar
+p_valor <- 2 * pnorm(abs(z_obs), lower.tail = FALSE)
+ic_95 <- c(media_x - qnorm(0.975) * error_estandar,
+           media_x + qnorm(0.975) * error_estandar)
+
+# 4. Mostrar resultados en consola
+cat("Media muestral:", media_x, "\n")
+cat("Estadístico Z observado:", z_obs, "\n")
+cat("Valor p (bilateral):", p_valor, "\n")
+cat("Intervalo de confianza 95%:", ic_95[1], "a", ic_95[2], "\n")
+```
+
+### Cómo analizar los resultados del Módulo 10
+
+- **Valor *p* (`p_valor`):** Compáralo contra $\alpha = 0.05$:
+  - Si **`p_valor < 0.05`**: Se rechaza la hipótesis nula ($H_0$). La media de la muestra es significativamente distinta del valor de referencia $\mu_0$.
+  - Si **`p_valor >= 0.05`**: No se rechaza $H_0$. No hay evidencia estadística suficiente para afirmar que la media muestral difiere de $\mu_0$.
+- **Estadístico *Z* (`z_obs`):** Si es positivo, la muestra tiene una media mayor que $\mu_0$; si es negativo, es menor. Para $\alpha = 0.05$ bilateral, valores de $\vert{}Z\vert{} > 1.96$ confirman significancia.
+- **Intervalo de confianza del 95 %:** Si el valor de referencia `mu_0` **queda fuera** del intervalo `[límite inferior, límite superior]`, se confirma que existe una diferencia significativa al nivel del $5\,\%$.
+
+---
+
+# Módulos 11 y 12: Pruebas *t* (*Dragonfly data*, *cannabis* e *Ice*)
+
+**¿Qué hace este módulo?** Compara medias cuando la desviación estándar poblacional es desconocida y se estima a partir de la muestra. Cubre tres diseños: una muestra contra un valor teórico, dos muestras independientes (*Dragonfly data*, *cannabis*) y dos muestras dependientes o pareadas (*Ice*).
+
+```{r mod11-12-ttest, eval = FALSE}
+# --- CASO A: Prueba t de una muestra ---
+# Reemplaza DATOS$VARIABLE_NUM por tu columna y VALOR_MU0 por el valor de referencia
+t.test(DATOS$VARIABLE_NUM, mu = VALOR_MU0)
+
+# --- CASO B: Prueba t de dos muestras independientes (ej. Dragonfly data o cannabis) ---
+# Reemplaza VARIABLE_NUM por la variable numérica, GRUPO por la columna con exactamente 2 categorías y DATOS por tu tabla.
+# Por defecto R aplica la prueba t de Welch (no asume varianzas iguales entre grupos).
+t.test(VARIABLE_NUM ~ GRUPO, data = DATOS)
+
+# Si el ejercicio exige asumir varianzas iguales (prueba t de Student clásica), agrega var.equal = TRUE:
+t.test(VARIABLE_NUM ~ GRUPO, data = DATOS, var.equal = TRUE)
+
+# --- CASO C: Prueba t dependiente / pareada (ej. Ice: mediciones antes/después o pares) ---
+# Reemplaza COLUMNA_1 y COLUMNA_2 por las dos columnas pareadas de DATOS
+t.test(DATOS$COLUMNA_1, DATOS$COLUMNA_2, paired = TRUE)
+```
+
+### Cómo analizar los resultados de los Módulos 11 y 12
+
+- **Valor *p* (`p-value`):**
+  - Si **`p-value < 0.05`**: Se rechaza la hipótesis nula ($H_0$). Existe una diferencia estadísticamente significativa entre las medias comparadas (o respecto a `mu`).
+  - Si **`p-value >= 0.05`**: No se rechaza $H_0$. Las diferencias observadas entre medias pueden atribuirse al azar muestral.
+- **Estadístico `t` y grados de libertad (`df`):** Siempre deben reportarse junto al valor *p* (por ejemplo: *$t(28) = 2.45, p = 0.021$*).
+- **Intervalo de confianza (`95 percent confidence interval`):** Indica el rango probable para la diferencia real entre ambas medias (`mean of x - mean of y`). Si el **0 no está dentro** de este intervalo, la diferencia es significativa.
+- **Medias estimadas (`sample estimates`):** Revisa los valores al final de la salida para indicar cuál grupo o condición presentó el promedio más alto.
+
+---
+
+# Módulo 13: ANOVA de una Vía (*One-Way ANOVA* — *Environmental Justice*)
+
+**¿Qué hace este módulo?** Compara las medias de una variable numérica simultáneamente entre **tres o más grupos** definidos por un solo factor categórico. Si detecta diferencias globales, aplica la prueba *post-hoc* de Tukey para identificar qué pares específicos de grupos difieren entre sí.
+
+```{r mod13-anova1, eval = FALSE}
+library(dplyr)
+
+# 1. Resumen descriptivo por grupo:
+# Reemplaza DATOS_EJ por tu tabla, GRUPO por el factor (3 o más categorías) y VARIABLE_NUM por la respuesta
+DATOS_EJ %>%
+  group_by(GRUPO) %>%
+  summarise(
+    n = n(),
+    media = mean(VARIABLE_NUM, na.rm = TRUE),
+    sd = sd(VARIABLE_NUM, na.rm = TRUE)
+  )
+
+# 2. Ajustar el modelo ANOVA de una vía:
+# Reemplaza VARIABLE_NUM, GRUPO y DATOS_EJ
+modelo_anova1 <- aov(VARIABLE_NUM ~ GRUPO, data = DATOS_EJ)
+summary(modelo_anova1)
+
+# 3. Verificar supuestos (normalidad de residuos y homogeneidad de varianzas):
+# Reemplaza VARIABLE_NUM, GRUPO y DATOS_EJ
+shapiro.test(residuals(modelo_anova1))                # Prueba de normalidad de residuos
+bartlett.test(VARIABLE_NUM ~ GRUPO, data = DATOS_EJ)  # Prueba de igualdad de varianzas
+
+# 4. Comparaciones múltiples post-hoc de Tukey (solo interpretar si Pr(>F) < 0.05 en el paso 2)
+TukeyHSD(modelo_anova1)
+```
+
+### Cómo analizar los resultados del Módulo 13
+
+- **Tabla ANOVA (`summary(modelo_anova1)`):**
+  - Observa la columna **`Pr(>F)`** en la fila correspondiente a `GRUPO`:
+    - Si **`Pr(>F) < 0.05`**: Se rechaza $H_0$. Al menos uno de los grupos tiene una media significativamente diferente al resto. Procede a revisar `TukeyHSD()`.
+    - Si **`Pr(>F) >= 0.05`**: No se rechaza $H_0$. Todos los grupos tienen medias estadísticamente equivalentes y **no se interpretan** comparaciones *post-hoc*.
+  - Reporta el estadístico **`F value`** y ambos grados de libertad (`Df` del factor y `Df` de `Residuals`, ejemplo: *$F(2, 42) = 5.84, p = 0.0058$*).
+- **Comparaciones de Tukey (`TukeyHSD(modelo_anova1)`):**
+  - Revisa cada fila (`Grupo2-Grupo1`) en la columna **`p adj`** (valor *p* ajustado). Todo par con **`p adj < 0.05`** presenta una diferencia estadísticamente significativa; la columna `diff` indica la magnitud y dirección de esa diferencia.
+- **Supuestos (`shapiro.test` y `bartlett.test`):**
+  - Aquí buscamos que se cumplan las condiciones del modelo, por lo que lo esperado es **`p-value > 0.05`** en ambas pruebas (indica residuos normales y varianzas similares entre grupos).
+
+---
+
+# Módulo 14: ANOVA de dos Vías (*Two-Way ANOVA* — *Sessile*)
+
+**¿Qué hace este módulo?** Evalúa simultáneamente el efecto de **dos factores categóricos** (`FACTOR_A` y `FACTOR_B`) y su **interacción** (`FACTOR_A:FACTOR_B`) sobre una variable respuesta numérica, permitiendo saber si el efecto de un factor cambia dependiendo del nivel del otro.
+
+```{r mod14-anova2, eval = FALSE}
+library(ggplot2)
+
+# 1. Gráfico de interacción para visualizar tendencias entre ambos factores:
+# Reemplaza DATOS_SESSILE, FACTOR_A, FACTOR_B y VARIABLE_NUM
+ggplot(DATOS_SESSILE, aes(x = FACTOR_A, y = VARIABLE_NUM, color = FACTOR_B, group = FACTOR_B)) +
+  stat_summary(fun = mean, geom = "point", size = 3) +
+  stat_summary(fun = mean, geom = "line") +
+  labs(title = "Gráfico de interacción entre factores",
+       x = "FACTOR_A",
+       y = "Media de VARIABLE_NUM") +
+  theme_minimal()
+
+# 2. Ajustar modelo ANOVA de dos vías con interacción (*):
+# Reemplaza VARIABLE_NUM, FACTOR_A, FACTOR_B y DATOS_SESSILE
+modelo_anova2 <- aov(VARIABLE_NUM ~ FACTOR_A * FACTOR_B, data = DATOS_SESSILE)
+summary(modelo_anova2)
+
+# 3. Verificar normalidad de residuos
+shapiro.test(residuals(modelo_anova2))
+
+# 4. Comparaciones múltiples post-hoc
+TukeyHSD(modelo_anova2)
+```
+
+### Cómo analizar los resultados del Módulo 14
+
+- **Orden obligatorio de lectura en `summary(modelo_anova2)`:**
+  1. **Revisa PRIMERO la fila de interacción (`FACTOR_A:FACTOR_B`):**
+     - Si **`Pr(>F) < 0.05`**: Existe **interacción significativa**. Esto indica que el efecto de `FACTOR_A` depende del nivel de `FACTOR_B` (en el gráfico verás líneas que se cruzan o divergen). En este escenario, interpreta las combinaciones específicas (`FACTOR_A:FACTOR_B` en `TukeyHSD`) en lugar de interpretar los factores por separado.
+     - Si **`Pr(>F) >= 0.05`**: No hay interacción significativa; las líneas en el gráfico son aproximadamente paralelas y puedes interpretar cada factor principal de manera independiente.
+  2. **Revisa DESPUÉS los efectos principales (`FACTOR_A` y `FACTOR_B`):**
+     - Cada fila con **`Pr(>F) < 0.05`** indica que ese factor produce diferencias significativas en el promedio de `VARIABLE_NUM`.
+
+---
+
+# Módulo 15: Correlación y Correlación Parcial (*Nobel Prize* y *Partial Correlation*)
+
+**¿Qué hace este módulo?** Mide la fuerza y dirección de la asociación lineal entre dos variables numéricas ($X$ e $Y$), y mediante la **correlación parcial** evalúa si esa relación se mantiene o desaparece al controlar estadísticamente el efecto de una tercera variable ($Z$).
+
+```{r mod15-correlacion, eval = FALSE}
+# --- PARTE A: Correlación bivariada simple (Nobel Prize) ---
+# Reemplaza DATOS_NOBEL, VAR_X y VAR_Y por las dos columnas numéricas.
+# Usa method = "pearson" para relación lineal normal, o method = "spearman" para datos no normales o rangos.
+cor.test(DATOS_NOBEL$VAR_X, DATOS_NOBEL$VAR_Y, method = "pearson")
+
+# Diagrama de dispersión: reemplaza DATOS_NOBEL, VAR_X y VAR_Y
+plot(DATOS_NOBEL$VAR_X, DATOS_NOBEL$VAR_Y,
+     xlab = "VAR_X", ylab = "VAR_Y",
+     main = "Diagrama de dispersión X vs Y", pch = 19)
+
+# --- PARTE B: Correlación parcial controlando por una tercera variable (VAR_Z) ---
+# Reemplaza VAR_X, VAR_Y, VAR_Z (variable de control) y DATOS_NOBEL
+res_x <- residuals(lm(VAR_X ~ VAR_Z, data = DATOS_NOBEL, na.action = na.exclude))
+res_y <- residuals(lm(VAR_Y ~ VAR_Z, data = DATOS_NOBEL, na.action = na.exclude))
+
+# Prueba de correlación sobre los residuos (equivale exactamente a la correlación parcial r_XY.Z)
+cor.test(res_x, res_y, method = "pearson")
+```
+
+### Cómo analizar los resultados del Módulo 15
+
+- **Coeficiente de correlación (`cor` o $r$):** Oscila entre **$-1$ y $+1$**:
+  - **Dirección (signo):** Si $r > 0$, ambas variables aumentan juntas (relación directa); si $r < 0$, cuando una aumenta la otra disminuye (relación inversa).
+  - **Fuerza (magnitud $\vert{}r\vert{}$):** Valores cercanos a $0$ indican ausencia de relación lineal; $\vert{}r\vert{}$ entre $0.10$ y $0.29$ es débil; entre $0.30$ y $0.49$ es moderada; $\ge 0.50$ es fuerte.
+- **Significancia (`p-value`):** Si **`p-value < 0.05`**, la correlación es estadísticamente significativa (distinta de cero).
+- **Interpretación de la correlación parcial:** Compara el $r$ de la Parte A con el $r$ parcial de la Parte B:
+  - Si al controlar por `VAR_Z` el coeficiente $r$ se reduce cerca de $0$ y su **`p-value` pasa a ser `>= 0.05`**, significa que la asociación original entre $X$ e $Y$ era espuria y estaba provocada por la tercera variable `VAR_Z` (variable confusora).
+  - Si el $r$ parcial sigue siendo significativo (**`p-value < 0.05`**), existe una relación directa entre $X$ e $Y$ independiente de `VAR_Z`.
+
+---
+
+# Módulo 16: Regresión Lineal Simple (*Simple Linear Regression*)
+
+**¿Qué hace este módulo?** Ajusta una línea recta ($\hat{Y} = \beta_0 + \beta_1 X$) para explicar y predecir una variable respuesta numérica ($Y$) a partir de una variable predictora numérica ($X$), cuantificando cuánto cambia $Y$ por cada unidad de $X$ y qué porcentaje de la variabilidad total logra explicar el modelo.
+
+```{r mod16-regresion, eval = FALSE}
+# 1. Ajustar el modelo de regresión lineal simple:
+# Reemplaza VAR_Y (respuesta/dependiente), VAR_X (predictora/independiente) y DATOS
+modelo_lm <- lm(VAR_Y ~ VAR_X, data = DATOS)
+
+# 2. Resumen estadístico completo del modelo
+summary(modelo_lm)
+
+# 3. Intervalos de confianza al 95% para el intercepto y la pendiente
+confint(modelo_lm)
+
+# 4. Diagrama de dispersión con la recta de regresión ajustada:
+# Reemplaza DATOS, VAR_X y VAR_Y
+plot(DATOS$VAR_X, DATOS$VAR_Y,
+     xlab = "VAR_X (predictora)",
+     ylab = "VAR_Y (respuesta)",
+     main = "Regresión Lineal Simple",
+     pch = 19)
+abline(modelo_lm, col = "red", lwd = 2)
+
+# 5. Gráficos diagnósticos para validar supuestos del modelo
+par(mfrow = c(2, 2))
+plot(modelo_lm)
+par(mfrow = c(1, 1))
+```
+
+### Cómo analizar los resultados del Módulo 16
+
+- **En la tabla `summary(modelo_lm)` evalúa estos cuatro puntos clave:**
+  1. **Pendiente (`Coefficients` -> fila `VAR_X` -> columna `Estimate` / $\beta_1$):** Indica cuánto aumenta (si es $+$) o disminuye (si es $-$) en promedio `VAR_Y` por cada aumento de $1$ unidad en `VAR_X`. La fila `(Intercept)` ($\beta_0$) es el valor predicho de `VAR_Y` cuando `VAR_X = 0`.
+  2. **Significancia de la pendiente (`Pr(>|t|)` en la fila `VAR_X`):** Si **`Pr(>|t|) < 0.05`**, la variable `VAR_X` tiene un efecto lineal estadísticamente significativo sobre `VAR_Y` (la pendiente es distinta de cero).
+  3. **Bondad de ajuste (`Multiple R-squared` / $R^2$):** Multiplicado por $100$, indica el **porcentaje de la variabilidad de `VAR_Y` explicado por `VAR_X`** (por ejemplo, `Multiple R-squared: 0.68` significa que el modelo explica el $68\,\%$ de la variación en $Y$).
+  4. **Significancia global del modelo (`F-statistic` y `p-value` en la última línea):** Debe ser **`< 0.05`** para concluir que el modelo lineal ajusta significativamente mejor que un modelo sin predictor.
+- **En los gráficos diagnósticos (`plot(modelo_lm)`):**
+  - **`Residuals vs Fitted`:** Los puntos deben distribuirse aleatoriamente alrededor de la línea horizontal $0$, sin formar curvas ni abanicos (confirma linealidad y varianza constante).
+  - **`Normal Q-Q`:** Los puntos deben alinearse sobre la diagonal punteada (confirma que los residuos siguen una distribución normal).

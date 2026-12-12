@@ -29,6 +29,8 @@ output:
 
 [Actividad 4](homework/asignacion4.html)
 
+[Examen Final](homework/examen-final.html)
+
 # Otros ejercicios en clase
 
 ## Creando una tabla de datos
