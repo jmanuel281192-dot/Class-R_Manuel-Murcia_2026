@@ -143,6 +143,41 @@ knitr::kable(
 ```
 En el conjunto general de los 442 caballos, predominan los remolinos en ubicación alta (*High*) y media (*Med*), mientras que los ubicados en posición baja (*Low*) son los menos frecuentes.
 
+# Tabla consolidada de distribución general de los 3 rasgos (N = 442)
+```{r}
+freq_dir <- table(datos$`Hair whorl direction`)
+porc_dir <- round(prop.table(freq_dir) * 100, 1)
+
+
+freq_pos <- table(datos$`Hair whorl position`)
+porc_pos <- round(prop.table(freq_pos) * 100, 1)
+
+freq_alt <- table(datos$`Hair whorl placement`)
+porc_alt <- round(prop.table(freq_alt) * 100, 1)
+
+tabla_general_df <- data.frame(
+  Caracteristica = c(
+    "Dirección", "", "",
+    "Posición lateral", "", "",
+    "Altura", "", ""
+  ),
+  Categoria = c(
+    names(freq_dir),
+    names(freq_pos),
+    names(freq_alt)
+  ),
+  Frecuencia = as.numeric(c(freq_dir, freq_pos, freq_alt)),
+  Porcentaje = paste0(c(porc_dir, porc_pos, porc_alt), "%")
+)
+
+knitr::kable(
+  tabla_general_df,
+  col.names = c("Característica", "Categoría", "Frecuencia (n)", "Porcentaje (%)"),
+  caption = "Distribución general de las características del remolino frontal (N = 442).",
+  align = c("l", "l", "c", "c")
+)
+```
+
 # Comparación de los remolinos entre razas
 
 A continuación se analiza cómo se distribuyen las características del remolino dentro de cada grupo racial, utilizando porcentajes calculados dentro de cada raza para facilitar la comparación.
@@ -166,10 +201,17 @@ knitr::kable(
 )
 ```
 Esta tabla permite comparar si alguna de las cuatro razas presenta mayor proporción hacia *Left*, *Center* o *Right* respecto a las demás.
+
 ```{r}
-ggplot(datos, aes(x = Raza, fill = `Hair whorl direction`)) +
+graf_direccion <- ggplot(datos, aes(x = Raza, fill = `Hair whorl direction`)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = function(x) paste0(x * 100, "%")) +
+  scale_x_discrete(labels = c(
+    "Criollo (C)" = "Criollo\n(C)",
+    "Paso Fino Colombiano (PC1)" = "Paso Fino\nColombiano (PC1)",
+    "Paso Fino Puertorriqueño (P)" = "Paso Fino\nPuertorriqueño (P)",
+    "Pura Sangre (T)" = "Pura Sangre\n(T)"
+  )) +
   scale_fill_manual(values = c("#C89D7C", "#8C583A", "#4A2C18")) +
   labs(
     title = "Proporción de la dirección del remolino por raza",
@@ -178,6 +220,17 @@ ggplot(datos, aes(x = Raza, fill = `Hair whorl direction`)) +
     fill = "Dirección"
   ) +
   theme_minimal()
+
+graf_direccion
+
+ggsave(
+  filename = "Figura1_direccion_raza.png",
+  plot = graf_direccion,
+  width = 7.5,
+  height = 4.5,
+  units = "in",
+  dpi = 300
+)
 ```
 
 ## Posición lateral según raza
@@ -200,9 +253,15 @@ knitr::kable(
 ```
 Esta tabla muestra cómo se distribuye la posición lateral (*Left*, *Center*, *Right*) dentro de cada grupo racial.
 ```{r}
-ggplot(datos, aes(x = Raza, fill = `Hair whorl position`)) +
+graf_posicion <- ggplot(datos, aes(x = Raza, fill = `Hair whorl position`)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = scales::percent) +
+  scale_x_discrete(labels = c(
+    "Criollo (C)" = "Criollo\n(C)",
+    "Paso Fino Colombiano (PC1)" = "Paso Fino\nColombiano (PC1)",
+    "Paso Fino Puertorriqueño (P)" = "Paso Fino\nPuertorriqueño (P)",
+    "Pura Sangre (T)" = "Pura Sangre\n(T)"
+  )) +
   scale_fill_manual(values = c("#C89D7C", "#8C583A", "#4A2C18")) +
   labs(
     title = "Proporción de la posición lateral del remolino por raza",
@@ -211,6 +270,57 @@ ggplot(datos, aes(x = Raza, fill = `Hair whorl position`)) +
     fill = "Posición"
   ) +
   theme_minimal()
+
+graf_posicion
+
+ggsave(
+  filename = "Figura2_posicion_raza.png",
+  plot = graf_posicion,
+  width = 7.5,
+  height = 4.5,
+  units = "in",
+  dpi = 300
+)
+```
+#union de tablas sección 4
+# Función auxiliar para formatear frecuencia y porcentaje por fila
+```{r}
+resumen_raza <- function(variable, nombre_rasgo) {
+  tab <- table(datos$Raza, variable)
+  porc <- round(prop.table(tab, margin = 1) * 100, 1)
+
+  # Combinar frecuencia y porcentaje en texto: "28 (42.4%)"
+  comb <- matrix(
+    paste0(tab, " (", porc, "%)"),
+    nrow = nrow(tab),
+    dimnames = dimnames(tab)
+  )
+  
+  # Transponer para que las razas queden en columnas y las categorías en filas
+  comb_t <- t(comb)
+  
+  data.frame(
+    Caracteristica = c(nombre_rasgo, rep("", nrow(comb_t) - 1)),
+    Categoria = rownames(comb_t),
+    comb_t,
+    check.names = FALSE,
+    row.names = NULL
+  )
+}
+
+# Unir las tres características en una sola tabla maestra
+tabla3_df <- rbind(
+  resumen_raza(datos$`Hair whorl direction`, "Dirección"),
+  resumen_raza(datos$`Hair whorl position`, "Posición lateral"),
+  resumen_raza(datos$`Hair whorl placement`, "Altura")
+)
+
+knitr::kable(
+  tabla3_df,
+  col.names = c("Característica", "Categoría", colnames(tabla3_df)[-(1:2)]),
+  caption = "Distribución intrarracial de las características del remolino frontal según grupo racial (frecuencia y porcentaje por raza).",
+  align = c("l", "l", "c", "c", "c", "c")
+)
 ```
 
 ## Altura del remolino según raza
@@ -233,9 +343,15 @@ knitr::kable(
 ```
 Esta tabla permite observar si la altura del remolino (*High*, *Med*, *Low*) sigue un patrón similar o cambia entre las cuatro razas.
 ```{r}
-ggplot(datos, aes(x = Raza, fill = `Hair whorl placement`)) +
+graf_altura <- ggplot(datos, aes(x = Raza, fill = `Hair whorl placement`)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = scales::percent) +
+  scale_x_discrete(labels = c(
+    "Criollo (C)" = "Criollo\n(C)",
+    "Paso Fino Colombiano (PC1)" = "Paso Fino\nColombiano (PC1)",
+    "Paso Fino Puertorriqueño (P)" = "Paso Fino\nPuertorriqueño (P)",
+    "Pura Sangre (T)" = "Pura Sangre\n(T)"
+  )) +
   scale_fill_manual(values = c("#D9B382", "#9E6B43", "#5C3A21")) +
   labs(
     title = "Proporción de la altura del remolino por raza",
@@ -244,6 +360,17 @@ ggplot(datos, aes(x = Raza, fill = `Hair whorl placement`)) +
     fill = "Altura"
   ) +
   theme_minimal()
+
+graf_altura
+
+ggsave(
+  filename = "Figura3_altura_raza.png",
+  plot = graf_altura,
+  width = 7.5,
+  height = 4.5,
+  units = "in",
+  dpi = 300
+)
 ```
 # Asociación entre raza y características del remolino
 
@@ -277,6 +404,55 @@ knitr::kable(
 )
 ```
 Si el valor *p* es menor que `0.05`, se rechaza la independencia y hay evidencia de asociación entre la raza y esa característica del remolino; si es mayor o igual que `0.05`, no hay evidencia suficiente para afirmar que difiera entre razas.
+
+
+#unión de tablas de pruebas $\chi^2$ y Fisher para la muestra completa $N = 442$ y para el análisis sin Pura Sangre $n = 425$):
+
+```{r}
+set.seed(123)
+
+vars <- c("Hair whorl direction", "Hair whorl position", "Hair whorl placement")
+datos_sin_ps <- subset(datos, Raza != "Pura Sangre (T)")
+datos_sin_ps$Raza <- droplevels(as.factor(datos_sin_ps$Raza))
+
+# Función para extraer X2, gl, p_Chi2 y p_Fisher
+calc_asoc <- function(df) {
+  res <- lapply(vars, function(v) {
+    tab <- table(df$Raza, df[[v]])
+    chi <- chisq.test(tab)
+    fis <- fisher.test(tab, simulate.p.value = TRUE, B = 2000)
+    data.frame(
+      X2 = round(as.numeric(chi$statistic), 2),
+      gl = as.numeric(chi$parameter),
+      p_Chi2 = sprintf("%.4f", chi$p.value),
+      p_Fisher = sprintf("%.4f", fis$p.value)
+    )
+  })
+  do.call(rbind, res)
+}
+
+asoc_total <- calc_asoc(datos)
+asoc_sin_ps <- calc_asoc(datos_sin_ps)
+
+# Unir ambas tablas lado a lado
+tabla4_df <- cbind(
+  Caracteristica = vars,
+  asoc_total,
+  asoc_sin_ps
+)
+
+knitr::kable(
+  tabla4_df,
+  col.names = c(
+    "Característica",
+    "X2 (N=442)", "gl", "p (Chi2)", "p (Fisher)",
+    "X2 (n=425)", "gl", "p (Chi2)", "p (Fisher)"
+  ),
+  caption = "Pruebas de asociación (chi-cuadrado y Fisher simulada) entre raza y características del remolino frontal en la muestra total (N = 442) y excluyendo al Pura Sangre (n = 425).",
+  align = c("l", rep("c", 8))
+)
+
+```
 
 # Análisis sin Pura Sangre
 
@@ -384,4 +560,6 @@ Un residuo estandarizado con valor absoluto mayor o igual que 2 ($|\text{residuo
 * **Patrón diferencial según el rasgo del remolino:** En los 442 equinos evaluados entre las razas *P*, *PC1*, *C* y *T*, las características del remolino frontal no se asocian por igual con el origen racial. Mientras la dirección tiende a mostrarse más homogénea entre grupos, la altura (*placement*) y la posición lateral (*position*) exhiben asociaciones estadísticamente significativas con la raza.
 * **Estabilidad y contrastes al excluir al Pura Sangre:** Al repetir el análisis excluyendo al Pura Sangre (*T*, $n = 17$) para evitar el peso de un grupo reducido ($n = 425$), se mantienen los contrastes principales y los residuos estandarizados permiten ubicar dónde ocurren las mayores desviaciones respecto a la independencia: el Paso Fino Puertorriqueño (*P*) destaca por una mayor proporción relativa de remolinos *High* y menor *Med*, mientras el Paso Fino Colombiano (*PCl*) muestra el patrón opuesto en altura (*Med* frente a *High*) y tiende a concentrarse más en *Center* frente a *Left*, con el grupo Criollo (*C*) manteniendo un perfil más cercano a lo esperado en varias casillas.
 * **Pertinencia metodológica y alcances del estudio:** Dado que las variables analizadas son categóricas, se emplearon pruebas de asociación para tablas de contingencia y residuos estandarizados en lugar de técnicas pensadas para variables numéricas continuas (como ANOVA o correlación lineal). Asimismo, las diferencias en el tamaño muestral entre razas y el carácter observacional del registro sugieren interpretar estos resultados como una caracterización sólida y exploratoria de la muestra analizada, más que como una relación causal definitiva.
+
+
 

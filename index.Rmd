@@ -31,6 +31,8 @@ output:
 
 [Examen Final](homework/examen-final.html)
 
+[Proyecto](homework/Proyecto.html)
+
 # Otros ejercicios en clase
 
 ## Creando una tabla de datos
