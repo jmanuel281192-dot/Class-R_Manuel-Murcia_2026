@@ -36,10 +36,104 @@ h1, h2, h3 {
 
 #### Maestría en Biología
 
-### Examen 1: Martes 15 de diciembre de 2026, 3:00 pm, finalización: 
+### Examen final: Martes 15 de diciembre de 2026, 3:00 pm, finalización: 
 
 </center>
 
 <p style="margin-top: 30px; margin-bottom: 20px;">
 Aquí se muestran mis ejercicios en el aprendizaje de R. <strong>Examen1:</strong>
 </p>
+
+###Ejercicio 1 ANOVA
+
+##Uso de suelo y diversidad de insectos: Adams et al. (2020) investigaron cómo los diferentes tipos de uso de suelo influyen en la diversidad de insectos en California. Utilizaron trampas para recolectar insectos en distintos tipos de uso de suelo, incluyendo bosques densos, áreas desarrolladas, zonas urbanas y áreas naturales. Su tarea: Compare la riqueza de insectos entre los diferentes tipos de uso de suelo utilizando el conjunto de datos proporcionado. Realice un análisis estadístico apropiado para determinar si la riqueza de insectos difiere entre los tipos de uso de suelo e interprete sus resultados.
+```{r warning=FALSE, message=FALSE}
+
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(readxl)
+library(tidyverse)
+library(lessR)
+library(BSDA)
+library(RVAideMemoire) # shapiro.test
+library(car) # ncvTest
+library(coin) # effect size
+library(rstatix) # effect size
+```
+
+```{r warning=FALSE, message=FALSE}
+
+insectos <- read.csv("insect_richness.csv")
+head(insectos, 6)
+insectos$urbanName <- as.factor(insectos$urbanName)
+
+table(insectos$urbanName)
+
+#Diseño de modelo
+modelo_anova <- aov(Richness ~ urbanName, data = insectos)
+summary(modelo_anova)
+
+#Evaluación de supuestos
+shapiro.test(residuals(modelo_anova))
+
+#Homogeneidad de varianzas
+bartlett.test(Richness ~ urbanName, data = insectos)
+
+#Gráfico
+
+par(mfrow = c(1, 2))
+plot(modelo_anova, which = 1) 
+plot(modelo_anova, which = 2)
+
+#Prueba Post hoc
+TukeyHSD(modelo_anova)
+```
+##Análisis: El Pvalue de Amova fue de 0.002, entonces rechazamos la hipótesis nula, quiere decir que al menos uno de los grupos tiene una media estadísticamente diferente al resto. Entonces, se supone que sí hay asociación del tipo de suelo con las poblaciones de insectos. En la prueba de Shapiro y Barlet vemos diferencias entre los Pvalue de ambas, lo que significa que residuos y varianzas entre grupos no son similares entre los grupos. Al observar los resultados de la Prueba Tukey, vemos las diferencias. 
+
+###Ejercicio 2 CORRELACIÓN
+
+##Atractivo sexual y supervivencia en guppies: Brooks (2000) investigó la relación entre el atractivo sexual de los machos y la supervivencia de sus descendientes en guppies (Poecilia reticulata). El estudio evaluó si el atractivo de los machos estaba asociado con diferentes componentes del éxito reproductivo y la condición física de sus descendientes. Su tarea: Utilizando el conjunto de datos proporcionado, evalúe la relación entre el atractivo masculino y la supervivencia. Realice un análisis de correlación apropiado, visualice la relación e interprete sus resultados.
+
+```{r warning=FALSE, message=FALSE}
+#Carga de datos
+guppies <- read.csv("fish_guppies.csv")
+head(guppies, 6)
+
+str(guppies)
+summary(guppies)
+
+# Correlación, method: Pearson
+prueba_pearson <- cor.test(guppies$fatherOrnamentation,
+                         guppies$sonAttractiveness,
+                         method = "pearson")
+prueba_pearson
+
+#Normalidad de cada variable 
+shapiro.test(guppies$fatherOrnamentation)
+shapiro.test(guppies$sonAttractiveness)
+
+modelo_aux <- lm(sonAttractiveness ~ fatherOrnamentation, data = guppies)
+par(mfrow = c(1, 2))
+plot(modelo_aux, which = 1) 
+plot(modelo_aux, which = 2)
+
+#Prueba Spearman
+prueba_spearman <- cor.test(guppies$fatherOrnamentation,
+                          guppies$sonAttractiveness,
+                          method = "spearman")
+prueba_spearman
+
+ggplot(guppies, aes(x = fatherOrnamentation, y = sonAttractiveness)) +
+  geom_point(color = "blue") +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(title = "Atractivo progenitor y supervivencia de su descendencia en guppies",
+       x = "Atractivo sexual del macho",
+       y = "Supervivencia de la descendencia")
+```
+
+
+##Análisis: En las pruebas de Shapiro encontramos valores mayores a  en cada caso, lo que indicaba una distribución compatible con la normalidad. La prueba de Spearman da un Pvalue de 0.57, o sea, mayor que 0.05, lo que indica que no hay una correlación lieal entra ambas variables. Em la gráfica se ven dispersas los datos, separados ampliamente de la línea de tendencia. 
+
+
+

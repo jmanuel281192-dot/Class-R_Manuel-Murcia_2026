@@ -1,0 +1,83 @@
+# 1. CARGAR DATOS Y CONSTRUIR EL MODELO (10 pts)
+datos <- read.csv("nombre_de_tu_archivo.csv")
+datos$urbanName <- as.factor(datos$urbanName)
+
+# Revisar cuántos datos y grupos hay
+table(datos$urbanName)
+
+# Ajustar el modelo ANOVA de una vía
+modelo_anova <- aov(Richness ~ urbanName, data = datos)
+summary(modelo_anova)
+
+# 2. EVALUACIÓN DE LOS SUPUESTOS (5 pts)
+# a) Normalidad de los residuales (Shapiro-Wilk: p > 0.05 cumple normalidad)
+shapiro.test(residuals(modelo_anova))
+
+# b) Homogeneidad de varianzas (Bartlett o Levene)
+bartlett.test(Richness ~ urbanName, data = datos)
+# Si prefieres Levene (requiere paquete 'car'): car::leveneTest(Richness ~ urbanName, data = datos)
+
+# Gráficos de diagnóstico rápido
+par(mfrow = c(1, 2))
+plot(modelo_anova, which = 1) # Residuales vs Ajustados
+plot(modelo_anova, which = 2) # Q-Q plot
+
+# 3. PRUEBA POST HOC Y TAMAÑO DEL EFECTO (5 pts + shorthand)
+TukeyHSD(modelo_anova)
+
+# Eta cuadrado (η² = Suma de cuadrados del factor / Suma de cuadrados total)
+ss <- summary(modelo_anova)[[1]][["Sum Sq"]]
+eta_cuadrado <- ss[1] / sum(ss)
+eta_cuadrado
+
+# --- SI NO SE CUMPLEN LOS SUPUESTOS (Prueba no paramétrica de respaldo) ---
+kruskal.test(Richness ~ urbanName, data = datos)
+pairwise.wilcox.test(datos$Richness, datos$urbanName, p.adjust.method = "BH")
+
+
+
+# EJERCICIO 2
+
+# 1. CARGAR DATOS Y CONSTRUIR EL MODELO DE CORRELACIÓN (10 pts)
+datos_guppies <- read.csv("datos_guppies.csv")
+
+# Revisar estructura y resumen numérico
+str(datos_guppies)
+summary(datos_guppies)
+
+# Correlación de Pearson (paramétrica: relación lineal entre dos variables continuas)
+prueba_pearson <- cor.test(datos_guppies$atractivo_macho,
+                         datos_guppies$supervivencia,
+                         method = "pearson")
+prueba_pearson
+
+# 2. EVALUACIÓN DE LOS SUPUESTOS (5 pts)
+# a) Normalidad de cada variable (Shapiro-Wilk: p > 0.05 indica distribución compatible con normalidad)
+shapiro.test(datos_guppies$atractivo_macho)
+shapiro.test(datos_guppies$supervivencia)
+
+# b) Linealidad y homocedasticidad / varianza constante (revisión visual con recta de regresión)
+modelo_aux <- lm(supervivencia ~ atractivo_macho, data = datos_guppies)
+par(mfrow = c(1, 2))
+plot(modelo_aux, which = 1) # Residuales vs Ajustados (varianza y linealidad)
+plot(modelo_aux, which = 2) # Q-Q plot de residuales
+
+# --- ALTERNATIVA NO PARAMÉTRICA (si no se cumple normalidad o hay valores atípicos/monótonos) ---
+prueba_spearman <- cor.test(datos_guppies$atractivo_macho,
+                          datos_guppies$supervivencia,
+                          method = "spearman")
+prueba_spearman
+
+# 3. VISUALIZACIÓN DE LA RELACIÓN
+par(mfrow = c(1, 1))
+plot(datos_guppies$atractivo_macho, datos_guppies$supervivencia,
+     main = "Atractivo masculino y supervivencia en guppies",
+     xlab = "Atractivo sexual del macho",
+     ylab = "Supervivencia de la descendencia",
+     pch = 19, col = "steelblue")
+abline(lm(supervivencia ~ atractivo_macho, data = datos_guppies),
+       col = "firebrick", lwd = 2)
+       
+       
+       
+       fatherOrnamentation,"sonAttractiveness"
