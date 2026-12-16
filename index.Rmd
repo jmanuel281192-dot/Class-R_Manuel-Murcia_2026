@@ -31,7 +31,7 @@ output:
 
 [Examen Final](homework/examen-final.html)
 
-[Proyecto](homework/Proyecto.html)
+[Figuras y tablas Proyecto](homework/Proyecto.html)
 
 # Otros ejercicios en clase
 
